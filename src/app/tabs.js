@@ -322,10 +322,14 @@ export async function activate(path) {
   }
 }
 
-export function closeTab(path) {
+export async function closeTab(path) {
   const d = docs.get(path);
   if (!d) return;
-  if (d.kind === 'text' && d.dirty) saveNow(path);
+  if (d.kind === 'text' && d.dirty) {
+    await saveNow(path);
+    // keep the tab if the save failed; bail if another call closed it meanwhile
+    if (d.dirty || docs.get(path) !== d) return;
+  }
   const i = order.indexOf(path);
   order.splice(i, 1);
   docs.delete(path);
@@ -404,6 +408,9 @@ export function renamed(from, to) {
     if (d.kind === 'text') {
       d.state = createState(b, curText(d), handlers, app.dark);
       if (b === active && view) view.setState(d.state);
+      // the pending autosave timer still points at the old path
+      clearTimeout(d.timer);
+      if (d.dirty) d.timer = setTimeout(() => saveNow(b), 1000);
     }
   }
   renderTabs();
@@ -496,6 +503,11 @@ export async function restoreTabs() {
     );
   }
 }
+
+// sendBeacon rejects bodies over 64 KiB, so ask before leaving with big unsaved files
+window.addEventListener('beforeunload', (e) => {
+  if ([...docs.values()].some((d) => d.dirty && curText(d).length > 20000)) e.preventDefault();
+});
 
 window.addEventListener('pagehide', () => {
   for (const d of docs.values()) {

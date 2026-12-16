@@ -445,9 +445,10 @@ export function latexCompletions(context) {
       validFor: /^[a-zA-Z*]*$/,
     };
   }
-  if ((m = /\\[a-zA-Z]*$/.exec(before))) {
+  // an even run of backslashes before it means \\ (line break), not a command
+  if ((m = /(?<!\\)(?:\\\\)*(\\[a-zA-Z]*)$/.exec(before))) {
     return {
-      from: context.pos - m[0].length,
+      from: context.pos - m[1].length,
       options: [...cmdCompletions, ...userCommands()],
       validFor: /^\\[a-zA-Z]*$/,
     };

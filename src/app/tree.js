@@ -179,6 +179,7 @@ async function moveTo(from, dir) {
   if (to === from || parentOf(from) === dir) return;
   if (dir === from || dir.startsWith(from + '/')) return;
   try {
+    await tabs.flushAll();
     const r = await api.rename(from, to);
     app.settings = r.settings || app.settings;
     tabs.renamed(from, to);
@@ -194,7 +195,10 @@ async function moveTo(from, dir) {
 
 async function doUpload(dir, files) {
   try {
+    // an upload may replace an open file: save first, then show what is on disk
+    await tabs.flushAll();
     await api.upload(dir, files);
+    await tabs.reloadAll();
     if (dir) open.add(dir);
     saveOpen();
   } catch (e) {
@@ -270,6 +274,7 @@ function startRename(n) {
       }
       const to = join(parentOf(n.path), val);
       try {
+        await tabs.flushAll();
         const r = await api.rename(n.path, to);
         app.settings = r.settings || app.settings;
         tabs.renamed(n.path, to);

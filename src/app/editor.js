@@ -1,4 +1,4 @@
-import { EditorState, Compartment, StateField } from '@codemirror/state';
+import { EditorState, Compartment, StateField, Prec } from '@codemirror/state';
 import {
   Decoration,
   ViewPlugin,
@@ -26,6 +26,7 @@ import {
   closeBracketsKeymap,
   autocompletion,
   completionKeymap,
+  acceptCompletion,
 } from '@codemirror/autocomplete';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
@@ -384,7 +385,18 @@ export function createState(path, text, handlers, dark) {
       indentUnit.of('    '),
       EditorState.languageData.of(() => [{ closeBrackets: { brackets: ['(', '[', '{', '$'] } }]),
       StreamLanguage.define(stex),
-      autocompletion({ override: [latexCompletions], activateOnTyping: true }),
+      autocompletion({
+        override: [latexCompletions],
+        activateOnTyping: true,
+        defaultKeymap: false,
+      }),
+      // Tab accepts, Enter stays a newline; highest so it beats snippet-field Tab while the list is open
+      Prec.highest(
+        keymap.of([
+          ...completionKeymap.filter((k) => k.key !== 'Enter'),
+          { key: 'Tab', run: acceptCompletion },
+        ]),
+      ),
       foldService.of(foldLatex),
       listingField,
       texHighlight,
@@ -424,7 +436,6 @@ export function createState(path, text, handlers, dark) {
         ...defaultKeymap,
         ...historyKeymap,
         ...foldKeymap,
-        ...completionKeymap,
         ...searchKeymap,
         indentWithTab,
       ]),

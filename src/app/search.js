@@ -12,7 +12,9 @@ function totals() {
   return { files: results.length, matches: results.reduce((n, r) => n + r.matches.length, 0) };
 }
 
+let seq = 0;
 async function run() {
+  const mine = ++seq;
   const q = $('#search-q').value;
   const out = $('#search-results');
   if (!q) {
@@ -22,8 +24,11 @@ async function run() {
     return;
   }
   try {
-    results = await api.search({ q, ...opts });
+    const found = await api.search({ q, ...opts });
+    if (mine !== seq) return; // a newer search superseded this one
+    results = found;
   } catch (e) {
+    if (mine !== seq) return;
     out.textContent = '';
     out.append(h('div', { class: 'tree-empty err' }, e.message));
     return;

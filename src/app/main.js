@@ -72,11 +72,12 @@ async function main() {
     a.remove();
   };
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented) return; // the editor keymap already handled it
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       tabs.requestCompile();
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       tabs.flushAll();
     }
