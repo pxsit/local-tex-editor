@@ -141,6 +141,7 @@ export class PdfView {
       el.className = 'page';
       el.style.width = w + 'px';
       el.style.height = h + 'px';
+      el.style.setProperty('--total-scale-factor', w / base.width); // sizes the text layer
       wrapper.appendChild(el);
       return {
         el,
@@ -153,6 +154,7 @@ export class PdfView {
         key: null,
         task: null,
         links: false,
+        text: false,
         dead: false,
         retries: 0,
       };
@@ -225,6 +227,7 @@ export class PdfView {
     p.el.appendChild(canvas);
     p.canvas = canvas;
     p.key = key;
+    this._addText(p);
     this._addLinks(p);
   }
 
@@ -242,6 +245,33 @@ export class PdfView {
       this._ensureT = 0;
       this._renderVisible();
     }, 30);
+  }
+
+  // transparent text over the canvas, so it can be selected and copied
+  async _addText(p) {
+    if (p.text) return;
+    p.text = true;
+    const el = document.createElement('div');
+    el.className = 'textLayer';
+    const end = document.createElement('div');
+    end.className = 'endOfContent';
+    el.addEventListener('mousedown', () => {
+      // covers the blank space while dragging, so the selection does not jump around
+      el.classList.add('selecting');
+      window.addEventListener('mouseup', () => el.classList.remove('selecting'), { once: true });
+    });
+    try {
+      await new pdfjsLib.TextLayer({
+        textContentSource: p.proxy.streamTextContent(),
+        container: el,
+        viewport: p.proxy.getViewport({ scale: p.w / p.ptW }),
+      }).render();
+    } catch (e) {
+      console.warn('text layer failed', e);
+      return;
+    }
+    el.appendChild(end);
+    p.el.appendChild(el);
   }
 
   // clickable link annotations (table of contents, \ref, \url ...)
@@ -522,6 +552,7 @@ export class PdfView {
       p.h = Math.round(p.ptH * (p.w / p.ptW));
       p.el.style.width = p.w + 'px';
       p.el.style.height = p.h + 'px';
+      p.el.style.setProperty('--total-scale-factor', p.w / p.ptW);
       // keep the stretched old bitmap until re-rendered
     }
     this.container.scrollTop = this._targetTop(anchor, this.pages);

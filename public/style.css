@@ -141,6 +141,16 @@ mark { background: #b8860b88; color: inherit; border-radius: 2px; }
 .pdf-pages { padding: 10px 0 0; width: max-content; min-width: 100%; }
 .page { position: relative; background: #fff; margin: 0 auto 10px; box-shadow: 0 1px 4px var(--shadow); }
 .page canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+/* selectable text over the page canvas (trimmed from pdfjs-dist/web/pdf_viewer.css) */
+.page { --scale-round-x: 1px; --scale-round-y: 1px; }
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 1; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; user-select: text; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale-factor) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: rgba(0, 100, 255, .3); color: transparent; }
+.textLayer br::selection { background: transparent; }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+.textLayer.selecting .endOfContent { top: 0; }
 .sync-flash { position: absolute; background: rgba(255, 235, 59, .5); border: 1px solid rgba(255, 200, 0, .9); border-radius: 2px; pointer-events: none; animation: flash 1.5s ease-out forwards; z-index: 3; }
 @keyframes flash { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 #pdf-placeholder, .pdf-placeholder-v { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--text); opacity: .7; font-size: 15px; pointer-events: none; text-align: center; padding: 20px; }

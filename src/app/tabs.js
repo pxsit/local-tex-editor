@@ -20,6 +20,8 @@ let order = []; // open paths in tab order
 let active = null;
 let view = null;
 let compileTimer = 0;
+const SAVE_DELAY = 300; // ms of typing pause before autosave
+const COMPILE_DELAY = 100; // ms: batches saves of several files into one compile
 
 const bar = () => $('#tabbar');
 const ext = (p) => (p.split('.').pop() || '').toLowerCase();
@@ -58,7 +60,7 @@ const handlers = {
     d.dirty = true;
     renderTabs();
     clearTimeout(d.timer);
-    d.timer = setTimeout(() => saveNow(path), 1000);
+    d.timer = setTimeout(() => saveNow(path), SAVE_DELAY);
     setStatus('Unsaved changes…', 'pending');
   },
   onCursor(path, state) {
@@ -115,7 +117,7 @@ function afterSave(path) {
   bus.emit('saved', path);
   if (app.settings && app.settings.autoCompile) {
     clearTimeout(compileTimer);
-    compileTimer = setTimeout(requestCompile, 1500);
+    compileTimer = setTimeout(requestCompile, COMPILE_DELAY);
   }
 }
 
@@ -130,8 +132,8 @@ export async function flushAll() {
 }
 
 export async function requestCompile() {
-  clearTimeout(compileTimer);
   await flushAll();
+  clearTimeout(compileTimer); // after flushAll: its saves schedule a compile of their own
   bus.emit('compile-requested');
   try {
     // compile the file in view if it is a standalone document; chapters pulled in with
@@ -410,7 +412,7 @@ export function renamed(from, to) {
       if (b === active && view) view.setState(d.state);
       // the pending autosave timer still points at the old path
       clearTimeout(d.timer);
-      if (d.dirty) d.timer = setTimeout(() => saveNow(b), 1000);
+      if (d.dirty) d.timer = setTimeout(() => saveNow(b), SAVE_DELAY);
     }
   }
   renderTabs();
